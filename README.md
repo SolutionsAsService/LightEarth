@@ -35,6 +35,8 @@ node scripts/check.cjs
 python3 -m http.server -d site     # http://localhost:8000
 ```
 
+South Sudan: the shapefile predates 2011, so `tools/make_world.py` swaps its single Sudan ring for Sudan and South Sudan from `tools/sudan.json` (Natural Earth 1:50m, public domain). The browser spin is a slow turn about the vertical axis (0.15 degrees per frame), not the app's fast tumble.
+
 Honest limits: like `pyEarth.py`, holes (lakes) are not cut out and only outer rings are drawn. Checked in headless Chromium and by `scripts/check.cjs`; not deployed from here.
 
 ---

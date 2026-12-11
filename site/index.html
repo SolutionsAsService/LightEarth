@@ -14,7 +14,7 @@ Promise.all([WebAssembly.instantiateStreaming(fetch('earth.wasm'),{env:{sin:Math
   c.onwheel=e=>{e.preventDefault();Z=Math.min(200,Math.max(12,Z+(e.deltaY<0?-2:2)))};
   c.ondblclick=()=>spin^=1;onkeydown=e=>e.code=='Space'&&(e.preventDefault(),spin^=1);
   x.lineWidth=1.5;x.lineJoin='round';
-  (function f(){if(spin)rx+=.375,ry+=.375;e.rot(n,rx,ry,0);
+  (function f(){if(spin)ry+=.15;e.rot(n,rx,ry,0);
     x.fillStyle='#000';x.fillRect(0,0,S,S);x.fillStyle='#00f';x.beginPath();x.arc(...P(0,0,0),6.370997*S/2*5/Z,0,7);x.fill();   // the blue disc
     x.fillStyle='#0f0';x.strokeStyle='#000';
     for(const[s,k]of R){let q=[];for(let i=0;i<k;i++){const a=3*(s+i),b=3*(s+(i+1)%k),A=O[a+2]>=0;
