@@ -26,6 +26,7 @@ Same model as `pyEarth.py`: country polygons from `shapefiles/World countries_1.
 | `fluid.json` | Fluid project `lightearth`, `static_dir: site` |
 | `vercel.json`, `site/vercel.json` | `fluid: true`, **empty** `installCommand` and `buildCommand` (no build step runs on deploy), `earth.wasm` served as `application/wasm` |
 | `tools/make_world.py` | Rebuilds `site/world.bin` |
+| `tools/update_sudan.py`, `tools/sudan.json` | Split Sudan / South Sudan in the shapefile (see below) |
 | `scripts/check.cjs` | Checks the wasm math and `world.bin`; not run at deploy |
 
 ```bash
@@ -35,7 +36,7 @@ node scripts/check.cjs
 python3 -m http.server -d site     # http://localhost:8000
 ```
 
-South Sudan: the shapefile predates 2011, so `tools/make_world.py` swaps its single Sudan ring for Sudan and South Sudan from `tools/sudan.json` (Natural Earth 1:50m, public domain). The browser spin is a slow turn about the vertical axis (0.15 degrees per frame), not the app's fast tumble.
+South Sudan: the shapefile predates 2011, so `tools/update_sudan.py` splits its single Sudan polygon into Sudan and South Sudan. The two tile the old polygon exactly, so every neighbour border is unchanged and there are no gaps; only the new Sudan / South Sudan border comes from `tools/sudan.json` (Natural Earth 1:50m, public domain). `tools/make_world.py` then builds `world.bin` from the updated shapefile (LightEarth's `shapefiles/World countries_1.shp`). The browser spin is a slow turn about the vertical axis (0.15 degrees per frame), not the app's fast tumble.
 
 Honest limits: like `pyEarth.py`, holes (lakes) are not cut out and only outer rings are drawn. Checked in headless Chromium and by `scripts/check.cjs`; not deployed from here.
 
