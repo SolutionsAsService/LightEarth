@@ -1,19 +1,24 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>WASM Earth</title>
-<style>body{margin:0;background:#000;color:#9bd;font:14px system-ui;text-align:center}canvas{max-width:100%;cursor:grab}label{margin:0 10px;white-space:nowrap}a{color:#7cf}</style>
-<h1>WASM Earth</h1>
-<canvas id=c width=480 height=480></canvas>
-<p><label>spin <input id=sp type=range min=0 max=3 step=.1 value=1></label>
-<label>tilt <input id=ti type=range min=-.6 max=.6 step=.01 value=.4></label>
-<label>sun <input id=su type=range min=-3 max=3 step=.01 value=-.3></label>
-<label>clouds <input id=cl type=range min=0 max=1 step=.01 value=.35></label></p>
-<p>The whole planet is one tiny WebAssembly function (plus a 15 KB coastline mask, land.png): <a href="earth.wasm">earth.wasm</a> from <a href="earth.c">earth.c</a>. Drag to turn it.</p>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>pyEarth: a lightweight 3D visualization of the earth</title>
+<style>body{margin:0;background:#000;color:#999;font:13px system-ui;text-align:center}canvas{display:block;margin:auto;max-width:100%;max-height:92vh;touch-action:none}a{color:#7a9}</style>
+<canvas id=c width=900 height=900></canvas>
+<p>pyEarth in the browser: drag = rotate &middot; right-drag = move &middot; wheel = zoom &middot; space / double-click = spin &middot; math in <a href=earth.wasm>earth.wasm</a> (<a href=earth.c>source</a>), borders from <a href=world.bin>world.bin</a></p>
 <script>
-WebAssembly.instantiateStreaming(fetch('earth.wasm'),{env:{sinf:Math.sin,cosf:Math.cos,sqrtf:Math.sqrt,atan2f:Math.atan2,asinf:Math.asin}}).then(async({instance:{exports:e}})=>{
-  const m=document.createElement('canvas');m.width=720;m.height=360;const g=m.getContext('2d');g.drawImage(await createImageBitmap(await (await fetch('land.png')).blob()),0,0);
-  const D=g.getImageData(0,0,720,360).data,M=new Uint8Array(e.memory.buffer,e.M.value,720*360);for(let k=0;k<M.length;k++)M[k]=D[k*4];
-  const x=c.getContext('2d'),n=480,d=x.createImageData(n,n),p=new Uint32Array(d.data.buffer);let a=0,l=0;
-  c.onpointerdown=e=>c.setPointerCapture(e.pointerId);c.onpointermove=e=>e.buttons&&(a+=e.movementX/80);
-  requestAnimationFrame(function f(t){a+=(t-l)/3e3*sp.value;l=t;
-    for(let k=0;k<n*n;k++)p[k]=e.px(k%n,k/n|0,n,a,+ti.value,+su.value,+cl.value);
-    x.putImageData(d,0,0);requestAnimationFrame(f)})})
+Promise.all([WebAssembly.instantiateStreaming(fetch('earth.wasm'),{env:{sin:Math.sin,cos:Math.cos,sqrt:Math.sqrt}}),fetch('world.bin').then(r=>r.arrayBuffer())]).then(([{instance:{exports:e}},b])=>{
+  const d=new DataView(b),R=[],I=new Float64Array(e.memory.buffer,e.I.value,18e4),O=new Float64Array(e.memory.buffer,e.O.value,27e4);let n=0,o=4;
+  for(let r=d.getUint32(0,true);r--;){const k=d.getUint32(o,true);o+=4;R.push([n,k]);for(let i=0;i<k;i++,n++,o+=4){I[2*n]=d.getInt16(o,true)/90;I[2*n+1]=d.getInt16(o+2,true)/90}}
+  e.ecef(n);
+  const x=c.getContext('2d'),S=c.width;let rx=0,ry=0,cx=0,cy=0,Z=50,spin=1;
+  const P=(X,Y,V)=>{const k=S/2*5/(Z-V);return[S/2+(X+cx)*k,S/2-(Y+cy)*k]};
+  c.oncontextmenu=e=>e.preventDefault();c.onpointerdown=e=>c.setPointerCapture(e.pointerId);
+  c.onpointermove=e=>{const k=S/c.clientWidth;if(e.buttons==1){rx+=.5*e.movementY*k;ry+=.5*e.movementX*k}else if(e.buttons==2){cx+=e.movementX*k/50;cy-=e.movementY*k/50}};
+  c.onwheel=e=>{e.preventDefault();Z=Math.min(200,Math.max(12,Z+(e.deltaY<0?-2:2)))};
+  c.ondblclick=()=>spin^=1;onkeydown=e=>e.code=='Space'&&(e.preventDefault(),spin^=1);
+  x.lineWidth=1.5;x.lineJoin='round';
+  (function f(){if(spin)rx+=.375,ry+=.375;e.rot(n,rx,ry,0);
+    x.fillStyle='#000';x.fillRect(0,0,S,S);x.fillStyle='#00f';x.beginPath();x.arc(...P(0,0,0),6.370997*S/2*5/Z,0,7);x.fill();   // the blue disc
+    x.fillStyle='#0f0';x.strokeStyle='#000';
+    for(const[s,k]of R){let q=[];for(let i=0;i<k;i++){const a=3*(s+i),b=3*(s+(i+1)%k),A=O[a+2]>=0;
+      if(A)q.push(O[a],O[a+1],O[a+2]);if(A!=(O[b+2]>=0)){const t=O[a+2]/(O[a+2]-O[b+2]);q.push(O[a]+t*(O[b]-O[a]),O[a+1]+t*(O[b+1]-O[a+1]),0)}}
+      if(q.length<9)continue;x.beginPath();for(let i=0;i<q.length;i+=3)x[i?'lineTo':'moveTo'](...P(q[i],q[i+1],q[i+2]));x.closePath();x.fill();x.stroke()}
+    requestAnimationFrame(f)})()})
 </script>

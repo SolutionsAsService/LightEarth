@@ -1,11 +1,43 @@
-# LightEarth on the web (deployed site)
+# LightEarth
 
-The web version is a ~2.4 KB WebAssembly Earth drawn from this repository's own shapefile (`shapefiles/World countries_1.shp`).
+pyEarth, a lightweight 3D Earth: the original pyQt/OpenGL desktop app (`pyEarth.py`, `extended_pyEarth.py`) **and a browser version of the same model**, deployed from `site/`.
 
-* **Light file:** [`site/earth.wasm`](site/earth.wasm), source [`_src/earth.c`](_src/earth.c); coastlines in [`site/land.png`](site/land.png), made by [`tools/make_land.py`](tools/make_land.py).
-* **Deploy (fluid):** [`fluid.json`](fluid.json) (`static_dir: site`), [`vercel.json`](vercel.json) and [`site/vercel.json`](site/vercel.json) (`fluid: true`, empty `installCommand`/`buildCommand`, so no build step runs).
-* **Run locally:** `python3 -m http.server -d site`, check with `node scripts/check.cjs`.
-* The desktop pyQt/OpenGL app below is unchanged.
+## The browser model (`site/`)
+
+Same model as `pyEarth.py`: country polygons from `shapefiles/World countries_1.shp`, WGS84 geodetic to ECEF (what `pyproj` "geocent" does), a blue disc of radius 6.370997, green filled countries with black borders, the same camera (eye at z=50, frustum +-1 at near 5) and the same bindings.
+
+| Input | Action |
+|---|---|
+| left drag | rotate (`rx`, `ry`, 0.5 degree per pixel) |
+| right drag | move the view |
+| wheel | zoom |
+| space or double-click | start / stop the continuous spin |
+
+### Where the light file is
+
+**[`site/earth.wasm`](site/earth.wasm)** (844 bytes) is the light file. It is `pyEarth.py`'s math: `LLH_to_ECEF` and the `glRotated` stack, from **[`_src/earth.c`](_src/earth.c)** (about 20 lines). Exports: `ecef(n)`, `rot(n, rx, ry, rz)`, and the buffers `I` (lon/lat in), `O` (x/y/z out). The page draws on a canvas. The borders are in [`site/world.bin`](site/world.bin) (310 KB, made from the shapefile by [`tools/make_world.py`](tools/make_world.py); only outer rings, as `pyEarth.py` draws only `polygon.exterior`).
+
+### Layout and deploy
+
+| Path | What it is |
+|---|---|
+| `site/` | Deployed static site: `index.html`, `earth.wasm`, `earth.c`, `world.bin` |
+| `_src/earth.c` | Source of the light file (`site/earth.c` is a copy for the page link) |
+| `fluid.json` | Fluid project `lightearth`, `static_dir: site` |
+| `vercel.json`, `site/vercel.json` | `fluid: true`, **empty** `installCommand` and `buildCommand` (no build step runs on deploy), `earth.wasm` served as `application/wasm` |
+| `tools/make_world.py` | Rebuilds `site/world.bin` |
+| `scripts/check.cjs` | Checks the wasm math and `world.bin`; not run at deploy |
+
+```bash
+clang --target=wasm32 -O3 -nostdlib -fno-builtin -Wl,--no-entry -Wl,--export=I -Wl,--export=O -Wl,--export=ecef -Wl,--export=rot -Wl,--allow-undefined -o site/earth.wasm _src/earth.c && cp _src/earth.c site/earth.c
+python3 tools/make_world.py "shapefiles/World countries_1.shp" site/world.bin
+node scripts/check.cjs
+python3 -m http.server -d site     # http://localhost:8000
+```
+
+Honest limits: like `pyEarth.py`, holes (lakes) are not cut out and only outer rings are drawn. Checked in headless Chromium and by `scripts/check.cjs`; not deployed from here.
+
+---
 
 # Introduction
 

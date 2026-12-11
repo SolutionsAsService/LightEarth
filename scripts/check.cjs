@@ -1,10 +1,10 @@
-// Loads earth.wasm and checks space, ocean and ice pixels. Exit 1 on failure.
-const fs = require('fs'), assert = require('assert');
-WebAssembly.instantiate(fs.readFileSync(__dirname + '/../site/earth.wasm'), { env: { sinf: Math.sin, cosf: Math.cos, sqrtf: Math.sqrt, atan2f: Math.atan2, asinf: Math.asin } }).then(({ instance: { exports: e } }) => {
-  const png = require('fs').existsSync(__dirname + '/../site/land.png'); assert.ok(png, 'site/land.png missing');
-  new Uint8Array(e.memory.buffer, e.M.value, 720 * 360).fill(255, 0, 720 * 180); // north half land, south half sea
-  const px = (i, j) => e.px(i, j, 400, 0, 0, 0, 0) >>> 0;
-  assert.strictEqual(px(0, 0) >>> 24, 255, 'alpha');
-  const seen = new Set(); for (let j = 40; j < 360; j += 8) for (let i = 40; i < 360; i += 8) seen.add(px(i, j));
-  assert.ok(seen.size > 50, 'globe has varied pixels'); console.log('ok', seen.size, 'colours');
+// Loads site/earth.wasm and checks the pyEarth math (WGS84 equator / pole radii, rotation). Exit 1 on failure.
+const fs = require('fs'), assert = require('assert'), near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, a + ' != ' + b);
+WebAssembly.instantiate(fs.readFileSync(__dirname + '/../site/earth.wasm'), { env: { sin: Math.sin, cos: Math.cos, sqrt: Math.sqrt } }).then(({ instance: { exports: e } }) => {
+  const I = new Float64Array(e.memory.buffer, e.I.value, 6), O = new Float64Array(e.memory.buffer, e.O.value, 9);
+  I.set([0, 0, 90, 0, 0, 90]); e.ecef(3); e.rot(3, 0, 0, 0);   // (lon 0, lat 0), (lon 90, lat 0), (lon 0, lat 90)
+  near(O[0], 6.378137); near(O[1], 0); near(O[3], 0); near(O[4], 6.378137); near(O[8], 6.35675231);
+  e.rot(3, 90, 0, 0); near(O[8], 0); near(O[7], -6.35675231);   // glRotated(90, 1, 0, 0): pole goes from +z to -y
+  const w = fs.readFileSync(__dirname + '/../site/world.bin'); assert.ok(w.readUInt32LE(0) > 500, 'world.bin rings');
+  console.log('ok', w.readUInt32LE(0), 'rings');
 }).catch(err => { console.error(err.message); process.exit(1); });
