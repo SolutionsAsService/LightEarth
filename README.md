@@ -1,3 +1,12 @@
+# LightEarth on the web (deployed site)
+
+The web version is a ~2.4 KB WebAssembly Earth drawn from this repository's own shapefile (`shapefiles/World countries_1.shp`).
+
+* **Light file:** [`site/earth.wasm`](site/earth.wasm), source [`_src/earth.c`](_src/earth.c); coastlines in [`site/land.png`](site/land.png), made by [`tools/make_land.py`](tools/make_land.py).
+* **Deploy (fluid):** [`fluid.json`](fluid.json) (`static_dir: site`), [`vercel.json`](vercel.json) and [`site/vercel.json`](site/vercel.json) (`fluid: true`, empty `installCommand`/`buildCommand`, so no build step runs).
+* **Run locally:** `python3 -m http.server -d site`, check with `node scripts/check.cjs`.
+* The desktop pyQt/OpenGL app below is unchanged.
+
 # Introduction
 
 pyEarth is a lightweight 3D visualization of the Earth implemented with pyQt and OpenGL: it is the 3D counterpart of [pyGISS](https://github.com/afourmy/pyGISS "pyGISS").

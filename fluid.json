@@ -1,0 +1,5 @@
+{
+  "project": "lightearth",
+  "static_dir": "site",
+  "routes": [{ "pattern": "/", "target": "static" }]
+}
